@@ -26,7 +26,7 @@ export type ListNotesParams = {
   pinned?: boolean;
   archived?: boolean;
   deleted?: boolean;
-  sort?: 'updatedAt' | 'createdAt';
+   sort?: 'updatedAt' | 'createdAt' | 'title';
   order?: 'asc' | 'desc';
   limit?: number;
   page?: number;
@@ -69,5 +69,10 @@ export async function getSummaries(ids: string[], opts?: { language?: string; ma
     ids,
     ...(opts ?? {}),
   });
+  return res.data;
+}
+
+export async function deleteNote(id: string) {
+  const res = await api.delete<Note>(`/notes/${id}`);
   return res.data;
 }

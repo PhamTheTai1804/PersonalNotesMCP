@@ -1,6 +1,6 @@
 import { useNotes } from '../store/notes';
 import { motion } from 'framer-motion';
-import { useEffect } from 'react';
+import { useEffect, MouseEvent } from 'react';
 
 function previewText(s?: string, n = 120) {
   if (!s) return '';
@@ -16,7 +16,8 @@ export default function NoteList() {
     togglePin,
     toggleArchive,
     active,
-    ensureSummariesFor, 
+    ensureSummariesFor,
+    deleteById, 
   } = useNotes();
 
   useEffect(() => {
@@ -36,6 +37,18 @@ export default function NoteList() {
     await toggleArchive();
   };
 
+  const onDelete = async (id: string) => {
+    const ok = window.confirm('Bạn có chắc muốn xóa ghi chú này?');
+    if (!ok) return;
+    await deleteById(id);
+  };
+
+  const onDeleteIconClick = async (e: MouseEvent, id: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    await onDelete(id);
+  };
+
   return (
     <div
       className="
@@ -45,11 +58,7 @@ export default function NoteList() {
       "
       style={{ scrollbarGutter: 'stable' }}
     >
-      <div
-        className="
-          flex-1 min-h-0 overflow-y-auto overscroll-contain
-        "
-      >
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         {notes.map((n) => {
           const isActive = activeId === n._id;
 
@@ -59,14 +68,37 @@ export default function NoteList() {
               key={n._id}
               aria-selected={isActive}
               className={`
+                group relative
                 px-3 py-2 border-b transition-colors
                 hover:bg-gray-50 dark:hover:bg-zinc-800
                 border-gray-200 dark:border-zinc-800
                 ${isActive ? 'bg-gray-200 text-gray-900 dark:bg-zinc-700 dark:text-zinc-100' : ''}
               `}
             >
+              <button
+                aria-label="Xóa ghi chú"
+                title="Delete"
+                onClick={(e) => onDeleteIconClick(e, n._id)}
+                className={`
+                  absolute bottom-2 right-2
+                  inline-flex items-center justify-center
+                  h-6 w-6 rounded-full border transition
+                  opacity-0 group-hover:opacity-100
+                  bg-red-50 text-red-700 hover:bg-red-100 border-red-200
+                  dark:bg-red-900/30 dark:text-red-100 dark:hover:bg-red-900/50 dark:border-red-800
+                `}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path d="M9 3h6a1 1 0 0 1 1 1v1h4a1 1 0 1 1 0 2h-1v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7H4a1 1 0 1 1 0-2h4V4a1 1 0 0 1 1-1Zm1 3h4V5h-4v1Zm-2 2v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8H8Zm3 3a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Zm4 0a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Z" />
+                </svg>
+              </button>
+
               <div className="flex items-start gap-2">
-                {/* Chọn note */}
                 <button
                   onClick={() => select(n._id)}
                   className="text-left flex-1 min-w-0"

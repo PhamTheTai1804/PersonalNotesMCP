@@ -1,7 +1,5 @@
 import { useNotes } from '../store/notes';
-import { useEffect } from 'react';
 import DarkModeToggle from './DarkmodeToggle';
-
 
 export default function Header() {
   const { query, setQuery, loadNotes } = useNotes();
@@ -12,7 +10,7 @@ export default function Header() {
       <input
         value={query}
         onChange={e => setQuery(e.target.value)}
-        onKeyUp={e => (e.key === 'Enter' ? loadNotes({ q: query }) : null)}
+        onKeyUp={e => (e.key === 'Enter' ? loadNotes() : null)}
         placeholder="Search notes…"
         className="border rounded px-3 py-2 w-full
                    bg-white dark:bg-zinc-800 dark:text-zinc-100

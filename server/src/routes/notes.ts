@@ -7,42 +7,95 @@ export const notesRouter = express.Router();
 notesRouter.use(express.json());
 
 function toBool(v: any) {
-  if (v === 'true' || v === true) return true;
-  if (v === 'false' || v === false) return false;
+  if (v === undefined || v === null) return undefined;
+  if (typeof v === 'boolean') return v;
+  const s = String(v).toLowerCase();
+  if (['true', '1', 'yes', 'y'].includes(s)) return true;
+  if (['false', '0', 'no', 'n'].includes(s)) return false;
   return undefined;
 }
+
+type AllowedSort = 'updatedAt' | 'createdAt' | 'title';
+const isAllowedSort = (s: unknown): s is AllowedSort =>
+  typeof s === 'string' && (s === 'updatedAt' || s === 'createdAt' || s === 'title');
 
 /** GET /api/notes */
 notesRouter.get('/', async (req, res, next) => {
   try {
     const {
-      q, notebook, pinned, archived, deleted, sort = 'updatedAt',
-      order = 'desc', limit = '100', page = '1', tag,
-    } = req.query as Record<string, string>;
+      q,
+      notebook,
+      pinned,
+      archived,
+      deleted,
+      sort = 'updatedAt', 
+      order = 'desc',     
+      limit = '100',
+      page = '1',
+      tag,                
+      tags,               
+    } = req.query as Record<string, any>;
 
     const filter: any = {};
-    if (!deleted) filter.deletedAt = null;
-    if (typeof archived !== 'undefined') filter.archived = toBool(archived);
-    if (typeof pinned !== 'undefined') filter.pinned = toBool(pinned);
-    if (notebook) filter.notebook = notebook;
-    if (tag) filter.tags = { $in: [tag] };
-    if (q) {
-      filter.$or = [
-        { title: { $regex: q, $options: 'i' } },
-        { content: { $regex: q, $options: 'i' } },
-      ];
+
+    const deletedFlag = toBool(deleted);
+    if (deletedFlag === true) {
+      filter.deletedAt = { $ne: null };
+    } else {
+      filter.deletedAt = null;
     }
 
-    const limitNum = Math.max(1, Math.min(500, parseInt(limit, 10) || 100));
-    const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const skip = (pageNum - 1) * limitNum;
-    const sortDir = order === 'asc' ? 1 : -1;
+    const archivedFlag = toBool(archived);
+    if (archivedFlag !== undefined) filter.archived = archivedFlag;
 
-    const notes = await Note.find(filter)
-      .sort({ pinned: -1, [sort]: sortDir })
+    const pinnedFlag = toBool(pinned);
+    if (pinnedFlag !== undefined) filter.pinned = pinnedFlag;
+
+    if (notebook) filter.notebook = notebook;
+
+    let tagList: string[] = [];
+    if (Array.isArray(tags)) {
+      tagList = (tags as string[]).map(s => s.trim()).filter(Boolean);
+    } else if (typeof tags === 'string' && tags.length) {
+      tagList = tags.split(',').map(s => s.trim()).filter(Boolean);
+    }
+    if (tag) tagList.push(String(tag));
+    tagList = Array.from(new Set(tagList));
+    if (tagList.length) {
+      filter.tags = { $in: tagList };
+    }
+
+    const hasQuery = typeof q === 'string' && q.trim().length > 0;
+    const projection: any = {};
+    const sortObj: Record<string, any> = {};
+
+    if (hasQuery) {
+      filter.$text = { $search: q.trim() };
+      projection.score = { $meta: 'textScore' };
+      sortObj.score = { $meta: 'textScore' };
+    }
+
+    const sortField: AllowedSort = isAllowedSort(sort) ? sort : 'updatedAt';
+    const sortDir: 1 | -1 = order === 'asc' ? 1 : -1;
+
+    // để mấy ghi chú được ghim lên trước
+    sortObj.pinned = -1;
+    sortObj[sortField] = sortDir;
+
+    const limitNum = Math.max(1, Math.min(500, parseInt(String(limit), 10) || 100));
+    const pageNum = Math.max(1, parseInt(String(page), 10) || 1);
+    const skip = (pageNum - 1) * limitNum;
+
+    let query = Note.find(filter, projection)
+      .sort(sortObj)
       .skip(skip)
-      .limit(limitNum)
-      .lean();
+      .limit(limitNum);
+
+    if (sortField === 'title') {
+      query = query.collation({ locale: 'vi', strength: 1 });
+    }
+
+    const notes = await query.lean();
 
     res.json(notes.map(n => Note.hydrate(n).toJSON()));
   } catch (e) {
@@ -165,7 +218,7 @@ notesRouter.delete('/:id', async (req, res, next) => {
   }
 });
 
- // POST /api/notes/:id/summary
+/** POST /api/notes/:id/summary */
 notesRouter.post('/:id/summary', async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -192,7 +245,7 @@ notesRouter.post('/:id/summary', async (req, res, next) => {
   }
 });
 
-//POST /api/notes/summaries
+/** POST /api/notes/summaries */
 notesRouter.post('/summaries', async (req, res, next) => {
   try {
     const { ids = [], language = 'vi', maxWords = 60, force = false } = req.body || {};
@@ -228,4 +281,5 @@ notesRouter.post('/summaries', async (req, res, next) => {
     next(e);
   }
 });
+
 export default notesRouter;
