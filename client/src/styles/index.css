@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand: #4f46e5; 
+}
+
+@theme dark {
+  --brand: #a5b4fc; 
+}
+html, body, #root { height: 100%; }
