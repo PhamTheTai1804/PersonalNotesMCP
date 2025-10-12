@@ -122,7 +122,6 @@ export default function Editor() {
     );
   }
 
-  /* Hiển thị trạng thái lưu */
   const renderSaveStatus = () => {
     if (saving) return <span className="text-amber-600">Đang lưu…</span>;
     if (lastSavedAt)
@@ -132,6 +131,29 @@ export default function Editor() {
         </span>
       );
     return <span className="text-gray-400"></span>;
+  };
+  const sanitizeFilename = (name: string) => {
+    const safe = (name ?? '').trim().replace(/[\\/:*?"<>|]/g, '_');
+    return safe.length ? safe : 'Untitled';
+  };
+
+  const handleExportTxt = () => {
+    const baseName = sanitizeFilename(title || active?.title || 'Untitled');
+    const filename = `${baseName}.txt`;
+
+  
+    const data = content ?? '';
+
+    const blob = new Blob([data], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
   };
 
   const formatSelection = (startToken: string, endToken?: string) => {
@@ -368,7 +390,7 @@ export default function Editor() {
             className="w-full text-2xl font-semibold mb-3
                        bg-transparent text-gray-900 dark:text-white select-none"
           >
-            PREVIEW
+            Preview
           </div>
 
           <div
@@ -379,7 +401,20 @@ export default function Editor() {
               <ReactMarkdown rehypePlugins={[rehypeRaw]}>
                 {content}
               </ReactMarkdown>
-            </div>
+            </div>                       
+          </div>
+          <div className="mt-2 flex items-center justify-end">
+            <button
+              type="button"
+              onClick={handleExportTxt}
+              title="Xuất ghi chú thành .txt"
+              className="inline-flex h-8 items-center justify-center rounded border px-3
+                        bg-purple-600 text-white border-purple-700 hover:bg-purple-700
+                        focus:outline-none focus:ring-2 focus:ring-offset-1
+                        dark:bg-purple-700 dark:hover:bg-purple-800 dark:border-purple-800"
+            >
+              Export
+            </button>
           </div>
         </motion.div>
       </div>
