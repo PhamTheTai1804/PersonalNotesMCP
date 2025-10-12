@@ -1,6 +1,6 @@
 # 📘 HƯỚNG DẪN SỬ DỤNG (GUIDE.md)
 
-👉 [🎬 Nhấn để xem video demo chương trình trên Google Drive](https://drive.google.com/file/d/11WqTziQcW_SutdQjOlVCAgrX4ysRN6ZQ/view?usp=sharing)
+👉 [🎬 Nhấn để xem video demo chương trình trên Google Drive](https://drive.google.com/file/d/1ndtAeLbTe4YsjXcsGBvU6ipZVkoT-tNu/view?usp=sharing)
 ---
 
 # 1. 🛠 Yêu cầu hệ thống
